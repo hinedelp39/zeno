@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type Dispatch, type SetStateAction } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,6 +9,7 @@ import {
   CircleHelp,
   Clock3,
   Copy,
+  Eye,
   Layers3,
   MoreHorizontal,
   Pause,
@@ -20,17 +21,31 @@ import {
   Sparkles,
   X,
 } from 'lucide-react'
-import { account, campaigns as initialCampaigns, type PageId } from './mock-data'
+import { account, type Campaign, type PageId } from './mock-data'
+import { ConfirmDeleteModal } from './modals'
 import { Avatar, Badge, Button, EmptyState, PageHeading, Panel, ProgressBar } from './ui'
 
 type CampaignStatus = 'Active' | 'Paused' | 'Completed'
-type Campaign = (typeof initialCampaigns)[number]
 
 const steps = ['Campaign details', 'Sending account', 'Message setup', 'Follow-up plan', 'Review & launch']
 const statuses = ['All campaigns', 'Active', 'Paused', 'Completed']
 
-export function CampaignsPage({ onToast, onNavigate, accountConnected }: { onToast: (message: string) => void; onNavigate: (page: PageId) => void; accountConnected: boolean }) {
-  const [rows, setRows] = useState<Campaign[]>([...initialCampaigns])
+export function CampaignsPage({
+  rows,
+  setRows,
+  onOpenCampaign,
+  onToast,
+  onNavigate,
+  accountConnected,
+}: {
+  rows: Campaign[]
+  setRows: Dispatch<SetStateAction<Campaign[]>>
+  onOpenCampaign: (id: string) => void
+  onToast: (message: string) => void
+  onNavigate: (page: PageId) => void
+  accountConnected: boolean
+}) {
+  const [deletingCampaign, setDeletingCampaign] = useState<Campaign | null>(null)
   const [filter, setFilter] = useState('All campaigns')
   const [wizardOpen, setWizardOpen] = useState(false)
   const [step, setStep] = useState(1)
@@ -92,8 +107,7 @@ export function CampaignsPage({ onToast, onNavigate, accountConnected }: { onToa
       return
     }
     if (action === 'Delete') {
-      setRows((current) => current.filter((item) => item.id !== campaign.id))
-      onToast('Campaign removed from your workspace')
+      setDeletingCampaign(campaign)
       return
     }
     const nextStatus: CampaignStatus = campaign.status === 'Active' ? 'Paused' : 'Active'
@@ -108,11 +122,12 @@ export function CampaignsPage({ onToast, onNavigate, accountConnected }: { onToa
       <Panel className="dm-campaign-table-panel">
         <div className="dm-campaign-tabs" role="tablist" aria-label="Campaign status">{statuses.map((status) => <button role="tab" aria-selected={filter === status} className={filter === status ? 'is-active' : ''} key={status} onClick={() => setFilter(status)}>{status}<span>{status === 'All campaigns' ? rows.length : rows.filter((row) => row.status === status).length}</span></button>)}</div>
         {filtered.length ? <div className="dm-table-scroll"><table className="dm-table"><thead><tr><th>CAMPAIGN</th><th>STATUS</th><th>ACCOUNT</th><th>MESSAGES</th><th>REPLY RATE</th><th>LAST UPDATED</th><th aria-label="Actions" /></tr></thead><tbody>
-          {filtered.map((campaign) => <tr key={campaign.id}><td><div className="dm-campaign-name-cell"><span className={`dm-campaign-symbol dm-campaign-symbol--${campaign.color}`}>{campaign.name.charAt(0)}</span><span><strong>{campaign.name}</strong><span>{campaign.audience}</span></span></div></td><td><Badge tone={campaign.status}>{campaign.status}</Badge></td><td><span className="dm-account-handle">{campaign.account}</span></td><td><strong className="dm-table-number">{campaign.sent.toLocaleString()}</strong><span className="dm-subcell">{campaign.replies} replies</span></td><td><strong className="dm-table-number">{campaign.rate}</strong><span className="dm-subcell">reply rate</span></td><td><span className="dm-last-activity">{campaign.updated}</span></td><td className="dm-row-menu-cell"><button className="dm-icon-action" aria-label={`Campaign actions: ${campaign.name}`} aria-expanded={menuId === campaign.id} onClick={() => setMenuId(menuId === campaign.id ? null : campaign.id)}><MoreHorizontal aria-hidden="true" /></button>{menuId === campaign.id && <div className="dm-row-menu"><button onClick={() => runAction(campaign, 'Edit')}>Edit campaign</button><button onClick={() => runAction(campaign, campaign.status === 'Active' ? 'Pause' : 'Resume')}>{campaign.status === 'Active' ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}{campaign.status === 'Active' ? 'Pause campaign' : 'Resume campaign'}</button><button onClick={() => runAction(campaign, 'Duplicate')}><Copy aria-hidden="true" />Duplicate</button><button className="is-danger" onClick={() => runAction(campaign, 'Delete')}><Trash2 aria-hidden="true" />Delete</button></div>}</td></tr>)}
+          {filtered.map((campaign) => <tr key={campaign.id}><td><div className="dm-campaign-name-cell"><span className={`dm-campaign-symbol dm-campaign-symbol--${campaign.color}`}>{campaign.name.charAt(0)}</span><span><button type="button" className="dm-row-link" onClick={() => onOpenCampaign(campaign.id)}>{campaign.name}</button><span>{campaign.audience}</span></span></div></td><td><Badge tone={campaign.status}>{campaign.status}</Badge></td><td><span className="dm-account-handle">{campaign.account}</span></td><td><strong className="dm-table-number">{campaign.sent.toLocaleString()}</strong><span className="dm-subcell">{campaign.replies} replies</span></td><td><strong className="dm-table-number">{campaign.rate}</strong><span className="dm-subcell">reply rate</span></td><td><span className="dm-last-activity">{campaign.updated}</span></td><td className="dm-row-menu-cell"><button className="dm-icon-action" aria-label={`Campaign actions: ${campaign.name}`} aria-expanded={menuId === campaign.id} onClick={() => setMenuId(menuId === campaign.id ? null : campaign.id)}><MoreHorizontal aria-hidden="true" /></button>{menuId === campaign.id && <div className="dm-row-menu"><button onClick={() => { setMenuId(null); onOpenCampaign(campaign.id) }}><Eye aria-hidden="true" />View details</button><button onClick={() => runAction(campaign, 'Edit')}>Edit campaign</button><button onClick={() => runAction(campaign, campaign.status === 'Active' ? 'Pause' : 'Resume')}>{campaign.status === 'Active' ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}{campaign.status === 'Active' ? 'Pause campaign' : 'Resume campaign'}</button><button onClick={() => runAction(campaign, 'Duplicate')}><Copy aria-hidden="true" />Duplicate</button><button className="is-danger" onClick={() => runAction(campaign, 'Delete')}><Trash2 aria-hidden="true" />Delete</button></div>}</td></tr>)}
         </tbody></table></div> : <EmptyState title="No campaigns in this view" description="Switch status tabs or create a new campaign to get started." action={<Button icon={Plus} onClick={() => startWizard()}>Create a campaign</Button>} />}
         <div className="dm-table-footer"><span>Showing {filtered.length} of {rows.length} campaigns</span><button className="dm-inline-link" onClick={() => onToast('Campaign report exported')}>Export report <ArrowRight aria-hidden="true" /></button></div>
       </Panel>
       <div className="dm-campaign-tip"><div className="dm-tip-icon"><Sparkles aria-hidden="true" /></div><div><strong>Small, personal messages get better replies</strong><p>Try one simple question, reference something specific, and let the conversation take it from there.</p></div><button className="dm-inline-link" onClick={() => onNavigate('writer')}>Get help writing <ArrowRight aria-hidden="true" /></button></div>
+      {deletingCampaign && <ConfirmDeleteModal title={`Delete ${deletingCampaign.name}?`} description="This campaign and its performance history will be removed from your workspace." confirmLabel="Delete campaign" onClose={() => setDeletingCampaign(null)} onConfirm={() => { setRows((current) => current.filter((item) => item.id !== deletingCampaign.id)); setDeletingCampaign(null); onToast('Campaign removed from your workspace') }} />}
       {wizardOpen && <div className="dm-modal-backdrop dm-wizard-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeWizard() }}><section className="dm-wizard-modal" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
         <header className="dm-wizard-header"><div className="dm-wizard-brand"><span className="dm-wizard-logo"><Layers3 aria-hidden="true" /></span><div><span className="dm-eyebrow">CAMPAIGN BUILDER</span><h2 id="wizard-title">{editingId ? 'Edit campaign' : 'Create a campaign'}</h2></div></div><button className="dm-modal-close" aria-label="Close campaign builder" onClick={closeWizard}><X aria-hidden="true" /></button></header>
         <nav className="dm-wizard-progress" aria-label="Campaign setup progress">{steps.map((label, index) => <button className={`dm-wizard-step ${step === index + 1 ? 'is-current' : ''} ${step > index + 1 ? 'is-done' : ''}`} key={label} onClick={() => { if (index + 1 < step) setStep(index + 1) }} aria-current={step === index + 1 ? 'step' : undefined}><span>{step > index + 1 ? <Check aria-hidden="true" /> : index + 1}</span><small>{label}</small></button>)}</nav>

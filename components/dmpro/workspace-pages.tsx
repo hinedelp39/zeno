@@ -1,24 +1,28 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import {
   ArrowDownUp,
   ArrowRight,
   Check,
   ChevronDown,
   Clock3,
+  Eye,
   Filter,
   MessageCircle,
   MoreHorizontal,
+  Pencil,
   Plus,
   Search,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Trash2,
   UserPlus,
   Users,
 } from 'lucide-react'
-import { followUpSteps, leads as initialLeads, type PageId } from './mock-data'
+import { followUpSteps, leads as initialLeads, type Lead, type PageId } from './mock-data'
+import { AdvancedFiltersModal, ConfirmDeleteModal, EditLeadModal, FollowupStepModal } from './modals'
 import { Avatar, Badge, Button, EmptyState, PageHeading, Panel, ProgressBar, TableSearch } from './ui'
 
 type LeadStatus = 'New' | 'Contacted' | 'Interested' | 'Not Interested'
@@ -31,6 +35,8 @@ export function DiscoveryPage({ onToast, onNavigate }: { onToast: (message: stri
   const [searched, setSearched] = useState(true)
   const [selected, setSelected] = useState<string[]>([])
   const [results, setResults] = useState(initialLeads.slice(0, 6))
+  const [advancedFilters, setAdvancedFilters] = useState<string[]>([])
+  const [advancedOpen, setAdvancedOpen] = useState(false)
   const modes = [
     { title: 'Keywords', description: 'Find people by what they post', icon: Search },
     { title: 'Followers', description: 'Explore a relevant account’s audience', icon: Users },
@@ -68,7 +74,7 @@ export function DiscoveryPage({ onToast, onNavigate }: { onToast: (message: stri
             {mode === 'Followers' && <div className="dm-search-mode-help"><Users aria-hidden="true" /><span>Find people who follow an account relevant to your work</span></div>}
             {mode === 'Engagement' && <div className="dm-search-mode-help"><MessageCircle aria-hidden="true" /><span>Find active voices in a post or conversation</span></div>}
             <div className="dm-discovery-query-row"><label className="dm-query-input"><Search aria-hidden="true" /><span className="sr-only">{mode === 'Keywords' ? 'Keywords' : mode === 'Followers' ? 'Account username' : 'Post URL or topic'}</span><input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) runSearch() }} placeholder={mode === 'Keywords' ? 'Try “product design founder”' : mode === 'Followers' ? '@accountname' : 'Paste a post URL or describe a topic'} /></label><Button icon={Search} onClick={runSearch}>Search leads</Button></div>
-            <div className="dm-filter-row"><label className="dm-select-field"><span>Industry</span><select value={industry} onChange={(event) => setIndustry(event.target.value)}><option>Any industry</option><option>Technology</option><option>Design</option><option>Marketing</option><option>Creator economy</option></select><ChevronDown aria-hidden="true" /></label><label className="dm-select-field"><span>Audience size</span><select value={followers} onChange={(event) => setFollowers(event.target.value)}><option>Any audience size</option><option>Under 5k</option><option>5k – 25k</option><option>25k – 100k</option><option>100k+</option></select><ChevronDown aria-hidden="true" /></label><button className="dm-filter-trigger" onClick={() => onToast('Advanced filters opened')}><SlidersHorizontal aria-hidden="true" /> More filters <span>2</span></button></div>
+            <div className="dm-filter-row"><label className="dm-select-field"><span>Industry</span><select value={industry} onChange={(event) => setIndustry(event.target.value)}><option>Any industry</option><option>Technology</option><option>Design</option><option>Marketing</option><option>Creator economy</option></select><ChevronDown aria-hidden="true" /></label><label className="dm-select-field"><span>Audience size</span><select value={followers} onChange={(event) => setFollowers(event.target.value)}><option>Any audience size</option><option>Under 5k</option><option>5k – 25k</option><option>25k – 100k</option><option>100k+</option></select><ChevronDown aria-hidden="true" /></label><button className="dm-filter-trigger" onClick={() => setAdvancedOpen(true)}><SlidersHorizontal aria-hidden="true" /> More filters{advancedFilters.length > 0 && <span>{advancedFilters.length}</span>}</button></div>
           </Panel>
           <Panel title="Your matches" description={searched ? `${results.length} people look like a good fit` : 'Run a search to see your matches'} action={<div className="dm-results-toolbar"><button className="dm-filter-trigger" onClick={() => onToast('Sort options opened')}><ArrowDownUp aria-hidden="true" /> Best match <ChevronDown aria-hidden="true" /></button><button className="dm-icon-action" aria-label="Filter search results" onClick={() => onToast('Result filters opened')}><Filter aria-hidden="true" /></button></div>}>
             {searched ? <>
@@ -86,12 +92,29 @@ export function DiscoveryPage({ onToast, onNavigate }: { onToast: (message: stri
           <Panel className="dm-privacy-note"><ShieldCheck aria-hidden="true" /><div><strong>Respectful by design</strong><p>Only public profile information is used to help you discover relevant leads.</p></div></Panel>
         </aside>
       </div>
+      {advancedOpen && <AdvancedFiltersModal selected={advancedFilters} onClose={() => setAdvancedOpen(false)} onApply={(next) => { setAdvancedFilters(next); setAdvancedOpen(false); onToast(next.length ? `${next.length} ${next.length === 1 ? 'filter' : 'filters'} applied to your search` : 'Advanced filters cleared') }} />}
     </div>
   )
 }
 
-export function LeadsPage({ onToast, onNavigate }: { onToast: (message: string) => void; onNavigate: (page: PageId) => void }) {
-  const [rows, setRows] = useState(initialLeads.map((lead) => ({ ...lead, status: lead.status as LeadStatus })))
+export function LeadsPage({
+  rows,
+  setRows,
+  onOpenLead,
+  onToast,
+  onNavigate,
+}: {
+  rows: Lead[]
+  setRows: Dispatch<SetStateAction<Lead[]>>
+  onOpenLead: (id: string) => void
+  onToast: (message: string) => void
+  onNavigate: (page: PageId) => void
+}) {
+  const [menuId, setMenuId] = useState<string | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const editingLead = rows.find((lead) => lead.id === editingId)
+  const deletingLead = rows.find((lead) => lead.id === deletingId)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All leads')
   const [selected, setSelected] = useState<string[]>([])
@@ -120,10 +143,12 @@ export function LeadsPage({ onToast, onNavigate }: { onToast: (message: string) 
         <div className="dm-lead-toolbar"><div className="dm-filter-tabs" role="tablist" aria-label="Filter leads by status">{filters.map((item) => <button role="tab" aria-selected={filter === item} className={filter === item ? 'is-active' : ''} key={item} onClick={() => setFilter(item)}>{item}<span>{item === 'All leads' ? rows.length : rows.filter((lead) => lead.status === item).length}</span></button>)}</div><div className="dm-lead-toolbar-actions"><TableSearch value={search} onChange={setSearch} placeholder="Search leads..." /><button className="dm-filter-trigger" onClick={() => onToast('Advanced lead filters opened')}><Filter aria-hidden="true" /> Filters</button><button className="dm-icon-action" aria-label="More lead list actions" onClick={() => onToast('Lead list options opened')}><MoreHorizontal aria-hidden="true" /></button></div></div>
         {selected.length > 0 && <div className="dm-bulk-toolbar"><span>{selected.length} selected</span><Button variant="secondary" icon={MessageCircle} onClick={addToCampaign}>Add to campaign</Button><Button variant="ghost" onClick={() => { onToast(`${selected.length} leads exported`); setSelected([]) }}>Export</Button><Button variant="ghost" onClick={() => setSelected([])}>Clear</Button></div>}
         <div className="dm-table-scroll"><table className="dm-table"><thead><tr><th><input aria-label="Select all visible leads" type="checkbox" checked={filteredRows.length > 0 && selected.length === filteredRows.length} onChange={(event) => setSelected(event.target.checked ? filteredRows.map((lead) => lead.id) : [])} /></th><th>LEAD</th><th>ROLE & COMPANY</th><th>STATUS</th><th>SOURCE</th><th>LAST ACTIVITY</th><th aria-label="Actions" /></tr></thead><tbody>
-          {filteredRows.map((lead) => <tr key={lead.id}><td><input aria-label={`Select ${lead.name}`} type="checkbox" checked={selected.includes(lead.id)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, lead.id] : current.filter((id) => id !== lead.id))} /></td><td><div className="dm-table-person"><Avatar initials={lead.initials} color={lead.color} /><span><strong>{lead.name}</strong><span>{lead.handle}</span></span></div></td><td><strong className="dm-table-about">{lead.role}</strong><span className="dm-subcell">{lead.company} · {lead.followers}</span></td><td><label className="sr-only" htmlFor={`status-${lead.id}`}>Change status for {lead.name}</label><select className={`dm-status-select dm-status-select--${lead.status.toLowerCase().replaceAll(' ', '-')}`} id={`status-${lead.id}`} value={lead.status} onChange={(event) => updateStatus(lead.id, event.target.value as LeadStatus)}><option>New</option><option>Contacted</option><option>Interested</option><option>Not Interested</option></select></td><td><span className="dm-source-text">{lead.source}</span></td><td><span className="dm-last-activity">{lead.lastActivity}</span></td><td><button className="dm-icon-action" aria-label={`More actions for ${lead.name}`} onClick={() => onToast(`More actions for ${lead.name}`)}><MoreHorizontal aria-hidden="true" /></button></td></tr>)}
+          {filteredRows.map((lead) => <tr key={lead.id}><td><input aria-label={`Select ${lead.name}`} type="checkbox" checked={selected.includes(lead.id)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, lead.id] : current.filter((id) => id !== lead.id))} /></td><td><div className="dm-table-person"><Avatar initials={lead.initials} color={lead.color} /><span><button type="button" className="dm-row-link" onClick={() => onOpenLead(lead.id)}>{lead.name}</button><span>{lead.handle}</span></span></div></td><td><strong className="dm-table-about">{lead.role}</strong><span className="dm-subcell">{lead.company} · {lead.followers}</span></td><td><label className="sr-only" htmlFor={`status-${lead.id}`}>Change status for {lead.name}</label><select className={`dm-status-select dm-status-select--${lead.status.toLowerCase().replaceAll(' ', '-')}`} id={`status-${lead.id}`} value={lead.status} onChange={(event) => updateStatus(lead.id, event.target.value as LeadStatus)}><option>New</option><option>Contacted</option><option>Interested</option><option>Not Interested</option></select></td><td><span className="dm-source-text">{lead.source}</span></td><td><span className="dm-last-activity">{lead.lastActivity}</span></td><td className="dm-row-menu-cell"><button className="dm-icon-action" aria-label={`More actions for ${lead.name}`} aria-expanded={menuId === lead.id} onClick={() => setMenuId(menuId === lead.id ? null : lead.id)}><MoreHorizontal aria-hidden="true" /></button>{menuId === lead.id && <div className="dm-row-menu"><button onClick={() => { setMenuId(null); onOpenLead(lead.id) }}><Eye aria-hidden="true" />View lead details</button><button onClick={() => { setMenuId(null); setEditingId(lead.id) }}><Pencil aria-hidden="true" />Edit lead</button><button className="is-danger" onClick={() => { setMenuId(null); setDeletingId(lead.id) }}><Trash2 aria-hidden="true" />Delete lead</button></div>}</td></tr>)}
         </tbody></table></div>
         {filteredRows.length === 0 ? <EmptyState title="No leads match this view" description="Try another status or adjust your search." action={<Button variant="outline" onClick={() => { setSearch(''); setFilter('All leads') }}>Clear filters</Button>} /> : <div className="dm-table-footer"><span>Showing {filteredRows.length} of {rows.length} leads</span><div className="dm-pagination"><button aria-label="Previous page" disabled>‹</button><button className="is-current">1</button><button onClick={() => onToast('Next page loaded')}>2</button><button onClick={() => onToast('Next page loaded')}>3</button><button aria-label="Next page" onClick={() => onToast('Next page loaded')}>›</button></div></div>}
       </Panel>
+      {editingLead && <EditLeadModal lead={editingLead} onClose={() => setEditingId(null)} onSave={(changes) => { setRows((current) => current.map((lead) => lead.id === editingLead.id ? { ...lead, ...changes } : lead)); setEditingId(null); onToast('Lead details updated') }} />}
+      {deletingLead && <ConfirmDeleteModal title={`Remove ${deletingLead.name}?`} description="This lead and its notes will be removed from your lead manager." confirmLabel="Remove lead" onClose={() => setDeletingId(null)} onConfirm={() => { setRows((current) => current.filter((lead) => lead.id !== deletingLead.id)); setDeletingId(null); onToast(`${deletingLead.name} removed from your leads`) }} />}
       <div className="dm-help-banner"><span className="dm-help-banner-icon"><Sparkles aria-hidden="true" /></span><div><strong>Make every message feel personal</strong><p>Use your lead details to turn a first touch into a real conversation.</p></div><Button variant="outline" onClick={() => onNavigate('writer')}>Open AI message studio <ArrowRight aria-hidden="true" data-icon="inline-end" /></Button></div>
     </div>
   )
@@ -132,6 +157,8 @@ export function LeadsPage({ onToast, onNavigate }: { onToast: (message: string) 
 export function FollowupsPage({ onToast }: { onToast: (message: string) => void }) {
   const [steps, setSteps] = useState(followUpSteps.map((step, index) => ({ ...step, enabled: true, delayNumber: index === 0 ? 0 : index === 1 ? 3 : 7 })))
   const [autoPause, setAutoPause] = useState(true)
+  const [editingStepId, setEditingStepId] = useState<string | null>(null)
+  const editingStep = steps.find((step) => step.id === editingStepId)
   const [sendWindow, setSendWindow] = useState('Weekdays · 9 AM – 5 PM')
 
   const addStep = () => {
@@ -143,13 +170,14 @@ export function FollowupsPage({ onToast }: { onToast: (message: string) => void 
   return (
     <div className="dm-page-stack">
       <PageHeading eyebrow="WORKSPACE / AUTOMATION" title="Follow-up flows" description="Stay present without being pushy. Build a sequence that gives every message room to breathe." actions={<Button icon={Plus} onClick={addStep}>Add a step</Button>} />
+      {editingStep && <FollowupStepModal step={editingStep} onClose={() => setEditingStepId(null)} onSave={(values) => { setSteps((current) => current.map((item) => item.id === editingStepId ? { ...item, ...values, delay: values.delayNumber === 0 ? 'Day 0 · Immediately' : `Day ${values.delayNumber} · If no reply` } : item)); setEditingStepId(null); onToast('Follow-up step updated') }} />}
       <div className="dm-flow-layout">
         <div className="dm-flow-main">
           <div className="dm-flow-summary"><div className="dm-flow-summary-icon"><Sparkles aria-hidden="true" /></div><div><strong>SaaS founder outreach</strong><span>Sequence used in 2 active campaigns</span></div><Badge tone="Active">Active flow</Badge><button className="dm-icon-action" aria-label="Edit sequence settings" onClick={() => onToast('Sequence settings opened')}><MoreHorizontal aria-hidden="true" /></button></div>
           <div className="dm-flow-timeline">
             {steps.map((step, index) => <div className={`dm-flow-step ${step.enabled ? '' : 'is-disabled'}`} key={step.id}>
               <div className="dm-flow-rail"><span className={`dm-flow-node ${index === 0 ? 'dm-flow-node--start' : ''}`}>{index === 0 ? <MessageCircle aria-hidden="true" /> : index + 1}</span>{index !== steps.length - 1 && <span className="dm-flow-line" />}</div>
-              <article className="dm-flow-card"><div className="dm-flow-card-top"><Badge tone={index === 0 ? 'violet' : 'neutral'}>{step.type}</Badge><span className="dm-flow-delay"><Clock3 aria-hidden="true" />{step.delay}</span><button className="dm-icon-action" aria-label={`More options for ${step.type}`} onClick={() => onToast(`${step.type} options opened`)}><MoreHorizontal aria-hidden="true" /></button></div><h3>{step.title}</h3><p>{step.body}</p><div className="dm-flow-card-bottom"><span><strong>{step.sent.toLocaleString()}</strong> sent</span><span><strong>{step.reply}</strong> reply rate</span><button className={`dm-toggle ${step.enabled ? 'is-on' : ''}`} role="switch" aria-checked={step.enabled} aria-label={`${step.enabled ? 'Disable' : 'Enable'} ${step.type}`} onClick={() => setSteps((current) => current.map((item) => item.id === step.id ? { ...item, enabled: !item.enabled } : item))}><span /></button></div></article>
+              <article className="dm-flow-card"><div className="dm-flow-card-top"><Badge tone={index === 0 ? 'violet' : 'neutral'}>{step.type}</Badge><span className="dm-flow-delay"><Clock3 aria-hidden="true" />{step.delay}</span><button className="dm-icon-action" aria-label={`Edit ${step.type}`} onClick={() => setEditingStepId(step.id)}><MoreHorizontal aria-hidden="true" /></button></div><h3>{step.title}</h3><p>{step.body}</p><div className="dm-flow-card-bottom"><span><strong>{step.sent.toLocaleString()}</strong> sent</span><span><strong>{step.reply}</strong> reply rate</span><button className={`dm-toggle ${step.enabled ? 'is-on' : ''}`} role="switch" aria-checked={step.enabled} aria-label={`${step.enabled ? 'Disable' : 'Enable'} ${step.type}`} onClick={() => setSteps((current) => current.map((item) => item.id === step.id ? { ...item, enabled: !item.enabled } : item))}><span /></button></div></article>
             </div>)}
             <div className="dm-flow-add"><div className="dm-flow-rail"><span className="dm-flow-node dm-flow-node--plus"><Plus aria-hidden="true" /></span></div><button className="dm-flow-add-card" onClick={addStep}><Plus aria-hidden="true" /><span>Add another step</span><small>Give your sequence a thoughtful next touch</small></button></div>
           </div>

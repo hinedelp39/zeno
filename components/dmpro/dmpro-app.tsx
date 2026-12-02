@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Bell,
   Check,
@@ -14,14 +14,18 @@ import {
   Settings2,
   X,
 } from 'lucide-react'
-import type { PageId } from './mock-data'
-import { navigation } from './mock-data'
+import type { Campaign, Lead, PageId } from './mock-data'
+import { initialCampaignRows, initialLeadRows, navigation } from './mock-data'
 import { OverviewPage } from './overview-page'
 import { DiscoveryPage, FollowupsPage, LeadsPage } from './workspace-pages'
 import { ProfilePage } from './profile-page'
 import { CampaignsPage } from './campaigns-page'
 import { InboxPage, TemplatesPage, WriterPage } from './engagement-pages'
 import { AnalyticsPage, IntegrationsPage, SettingsPage } from './insights-pages'
+import { CampaignDetailPage, LeadDetailPage } from './detail-pages'
+import './detail.css'
+
+type DetailView = { kind: 'lead' | 'campaign'; id: string }
 
 const pageNames: Record<PageId, string> = {
   overview: 'Overview',
@@ -46,6 +50,9 @@ export function DmproApp() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [twitterConnected, setTwitterConnected] = useState(false)
+  const [leadRows, setLeadRows] = useState<Lead[]>(initialLeadRows)
+  const [campaignRows, setCampaignRows] = useState<Campaign[]>(initialCampaignRows)
+  const [detailView, setDetailView] = useState<DetailView | null>(null)
 
   const notify = (message: string) => {
     setToast(message)
@@ -54,9 +61,28 @@ export function DmproApp() {
 
   const navigate = (page: PageId) => {
     setActivePage(page)
+    setDetailView(null)
     setMobileNavOpen(false)
     setSearchOpen(false)
     setSearch('')
+  }
+
+  const updateLead = (id: string, changes: Partial<Lead>) => {
+    setLeadRows((current) => current.map((lead) => lead.id === id ? { ...lead, ...changes } : lead))
+  }
+
+  const updateCampaign = (id: string, changes: Partial<Campaign>) => {
+    setCampaignRows((current) => current.map((campaign) => campaign.id === id ? { ...campaign, ...changes } : campaign))
+  }
+
+  const openLead = (id: string) => {
+    setActivePage('leads')
+    setDetailView({ kind: 'lead', id })
+  }
+
+  const openCampaign = (id: string) => {
+    setActivePage('campaigns')
+    setDetailView({ kind: 'campaign', id })
   }
 
   const connectTwitter = () => {
@@ -85,20 +111,32 @@ export function DmproApp() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  const pages = useMemo(() => ({
-    overview: <OverviewPage onNavigate={navigate} onToast={notify} />,
-    accounts: <ProfilePage onToast={notify} connected={twitterConnected} onConnect={connectTwitter} onDisconnect={disconnectTwitter} />,
-    discover: <DiscoveryPage onToast={notify} onNavigate={navigate} />,
-    leads: <LeadsPage onToast={notify} onNavigate={navigate} />,
-    campaigns: <CampaignsPage onToast={notify} onNavigate={navigate} accountConnected={twitterConnected} />,
-    inbox: <InboxPage onToast={notify} />,
-    followups: <FollowupsPage onToast={notify} />,
-    writer: <WriterPage onToast={notify} onNavigate={navigate} />,
-    templates: <TemplatesPage onToast={notify} onNavigate={navigate} />,
-    analytics: <AnalyticsPage onToast={notify} />,
-    integrations: <IntegrationsPage onToast={notify} />,
-    settings: <SettingsPage onToast={notify} />,
-  }), [activePage, twitterConnected])
+  const renderPage = () => {
+    const leadDetail = detailView?.kind === 'lead' ? leadRows.find((lead) => lead.id === detailView.id) : undefined
+    const campaignDetail = detailView?.kind === 'campaign' ? campaignRows.find((campaign) => campaign.id === detailView.id) : undefined
+
+    if (activePage === 'leads' && leadDetail) {
+      return <LeadDetailPage lead={leadDetail} onUpdate={(changes) => updateLead(leadDetail.id, changes)} onBack={() => setDetailView(null)} onToast={notify} onNavigate={navigate} />
+    }
+    if (activePage === 'campaigns' && campaignDetail) {
+      return <CampaignDetailPage campaign={campaignDetail} onUpdate={(changes) => updateCampaign(campaignDetail.id, changes)} onBack={() => setDetailView(null)} onToast={notify} onNavigate={navigate} />
+    }
+
+    switch (activePage) {
+      case 'overview': return <OverviewPage onNavigate={navigate} onToast={notify} />
+      case 'accounts': return <ProfilePage onToast={notify} connected={twitterConnected} onConnect={connectTwitter} onDisconnect={disconnectTwitter} />
+      case 'discover': return <DiscoveryPage onToast={notify} onNavigate={navigate} />
+      case 'leads': return <LeadsPage rows={leadRows} setRows={setLeadRows} onOpenLead={openLead} onToast={notify} onNavigate={navigate} />
+      case 'campaigns': return <CampaignsPage rows={campaignRows} setRows={setCampaignRows} onOpenCampaign={openCampaign} onToast={notify} onNavigate={navigate} accountConnected={twitterConnected} />
+      case 'inbox': return <InboxPage leads={leadRows} setLeads={setLeadRows} onOpenLead={openLead} onNavigate={navigate} onToast={notify} />
+      case 'followups': return <FollowupsPage onToast={notify} />
+      case 'writer': return <WriterPage onToast={notify} onNavigate={navigate} />
+      case 'templates': return <TemplatesPage onToast={notify} onNavigate={navigate} />
+      case 'analytics': return <AnalyticsPage onToast={notify} />
+      case 'integrations': return <IntegrationsPage onToast={notify} />
+      case 'settings': return <SettingsPage onToast={notify} />
+    }
+  }
 
   const filteredNavigation = navigation.map((group) => ({
     ...group,
@@ -123,7 +161,7 @@ export function DmproApp() {
 
       <div className="dm-main-shell">
         <header className="dm-topbar"><div className="dm-topbar-left"><button className="dm-mobile-menu" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}><Menu aria-hidden="true" /></button><div className="dm-breadcrumb"><span>Layer Studio</span><span className="dm-breadcrumb-slash">/</span><strong>{pageNames[activePage]}</strong></div></div><div className="dm-topbar-actions"><button className="dm-global-search" onClick={() => setSearchOpen(true)}><Search aria-hidden="true" /><span>Search anything...</span><kbd>⌘ K</kbd></button><div className="dm-notification-wrap"><button className={`dm-topbar-icon ${notificationsOpen ? 'is-active' : ''}`} aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((current) => !current)}><Bell aria-hidden="true" /><i /></button>{notificationsOpen && <div className="dm-notification-popover"><div className="dm-popover-head"><strong>Notifications</strong><button onClick={() => { setNotificationsOpen(false); notify('All notifications marked as read') }}>Mark all read</button></div><div className="dm-notification-item"><span className="dm-notification-mark dm-notification-mark--mint"><MessageSquareText aria-hidden="true" /></span><span><strong>Sarah Park replied</strong><small>She&apos;s interested in learning more · 12m</small></span></div><div className="dm-notification-item"><span className="dm-notification-mark dm-notification-mark--violet"><Check aria-hidden="true" /></span><span><strong>Campaign is performing well</strong><small>SaaS founders is up 18% this week · 1h</small></span></div><button className="dm-notifications-link" onClick={() => { setNotificationsOpen(false); navigate('inbox') }}>Open inbox <span>→</span></button></div>}</div><button className="dm-topbar-avatar" aria-label="Open Olivia Chen profile" onClick={() => navigate('settings')}>OC</button></div></header>
-        <main className="dm-main-content">{pages[activePage]}</main>
+        <main className="dm-main-content">{renderPage()}</main>
       </div>
 
       {searchOpen && <div className="dm-modal-backdrop dm-command-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSearchOpen(false) }}><section className="dm-command-modal" role="dialog" aria-modal="true" aria-label="Search Zeno"><label className="dm-command-input"><Search aria-hidden="true" /><span className="sr-only">Search pages and tools</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search pages, tools, and more..." autoFocus /><kbd>ESC</kbd></label><div className="dm-command-results"><span className="dm-command-section">PAGES</span>{filteredNavigation.map((group) => group.items.map((item) => { const Icon = item.icon; return <button key={item.id} onClick={() => navigate(item.id as PageId)}><Icon aria-hidden="true" /><span>{item.label}</span><small>{group.section}</small><span className="dm-command-enter">↵</span></button> }))}{filteredNavigation.every((group) => group.items.length === 0) && <div className="dm-command-empty">No pages match your search.</div>}</div><div className="dm-command-footer"><span><kbd>↑</kbd><kbd>↓</kbd> to navigate</span><span><kbd>↵</kbd> to open</span><span><kbd>ESC</kbd> to close</span><span className="dm-command-brand"><Command aria-hidden="true" /> Zeno</span></div></section></div>}
