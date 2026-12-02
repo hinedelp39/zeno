@@ -18,14 +18,15 @@ import {
 import type { PageId } from './mock-data'
 import { navigation } from './mock-data'
 import { OverviewPage } from './overview-page'
-import { AccountsPage, DiscoveryPage, FollowupsPage, LeadsPage } from './workspace-pages'
+import { DiscoveryPage, FollowupsPage, LeadsPage } from './workspace-pages'
+import { ProfilePage } from './profile-page'
 import { CampaignsPage } from './campaigns-page'
 import { InboxPage, TemplatesPage, WriterPage } from './engagement-pages'
 import { AnalyticsPage, IntegrationsPage, SettingsPage } from './insights-pages'
 
 const pageNames: Record<PageId, string> = {
   overview: 'Overview',
-  accounts: 'X accounts',
+  accounts: 'Profile',
   discover: 'Discover leads',
   leads: 'Lead manager',
   campaigns: 'Campaigns',
@@ -76,7 +77,7 @@ export function DmproApp() {
 
   const pages = useMemo(() => ({
     overview: <OverviewPage onNavigate={navigate} onToast={notify} />,
-    accounts: <AccountsPage onToast={notify} />,
+    accounts: <ProfilePage onToast={notify} />,
     discover: <DiscoveryPage onToast={notify} onNavigate={navigate} />,
     leads: <LeadsPage onToast={notify} onNavigate={navigate} />,
     campaigns: <CampaignsPage onToast={notify} onNavigate={navigate} />,
@@ -98,7 +99,7 @@ export function DmproApp() {
     <div className="dm-app">
       {mobileNavOpen && <button className="dm-mobile-scrim" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />}
       <aside className={`dm-sidebar ${mobileNavOpen ? 'is-open' : ''}`}>
-        <div className="dm-brand-row"><div className="dm-brand-mark"><MessageSquareText aria-hidden="true" /></div><span className="dm-brand-name">DM<span>pro</span></span><button className="dm-mobile-close" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)}><X aria-hidden="true" /></button></div>
+        <div className="dm-brand-row"><div className="dm-brand-mark"><img src="/placeholder-logo.png" alt="Zeeno logo" /></div><span className="dm-brand-name">Zeeno</span><button className="dm-mobile-close" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)}><X aria-hidden="true" /></button></div>
         <button className="dm-workspace-picker" onClick={() => notify('Workspace switcher opened')}><span className="dm-workspace-avatar">L</span><span><strong>Layer Studio</strong><small>Free workspace</small></span><ChevronDown aria-hidden="true" /></button>
         <nav className="dm-sidebar-nav" aria-label="Main navigation">{navigation.map((group) => <div className="dm-nav-group" key={group.section}><span className="dm-nav-section-label">{group.section}</span>{group.items.map((item) => {
           const Icon = item.icon
@@ -115,7 +116,7 @@ export function DmproApp() {
         <main className="dm-main-content">{pages[activePage]}</main>
       </div>
 
-      {searchOpen && <div className="dm-modal-backdrop dm-command-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSearchOpen(false) }}><section className="dm-command-modal" role="dialog" aria-modal="true" aria-label="Search DMpro"><label className="dm-command-input"><Search aria-hidden="true" /><span className="sr-only">Search pages and tools</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search pages, tools, and more..." autoFocus /><kbd>ESC</kbd></label><div className="dm-command-results"><span className="dm-command-section">PAGES</span>{filteredNavigation.map((group) => group.items.map((item) => { const Icon = item.icon; return <button key={item.id} onClick={() => navigate(item.id as PageId)}><Icon aria-hidden="true" /><span>{item.label}</span><small>{group.section}</small><span className="dm-command-enter">↵</span></button> }))}{filteredNavigation.every((group) => group.items.length === 0) && <div className="dm-command-empty">No pages match your search.</div>}</div><div className="dm-command-footer"><span><kbd>↑</kbd><kbd>↓</kbd> to navigate</span><span><kbd>↵</kbd> to open</span><span><kbd>ESC</kbd> to close</span><span className="dm-command-brand"><Command aria-hidden="true" /> DMpro</span></div></section></div>}
+      {searchOpen && <div className="dm-modal-backdrop dm-command-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSearchOpen(false) }}><section className="dm-command-modal" role="dialog" aria-modal="true" aria-label="Search Zeeno"><label className="dm-command-input"><Search aria-hidden="true" /><span className="sr-only">Search pages and tools</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search pages, tools, and more..." autoFocus /><kbd>ESC</kbd></label><div className="dm-command-results"><span className="dm-command-section">PAGES</span>{filteredNavigation.map((group) => group.items.map((item) => { const Icon = item.icon; return <button key={item.id} onClick={() => navigate(item.id as PageId)}><Icon aria-hidden="true" /><span>{item.label}</span><small>{group.section}</small><span className="dm-command-enter">↵</span></button> }))}{filteredNavigation.every((group) => group.items.length === 0) && <div className="dm-command-empty">No pages match your search.</div>}</div><div className="dm-command-footer"><span><kbd>↑</kbd><kbd>↓</kbd> to navigate</span><span><kbd>↵</kbd> to open</span><span><kbd>ESC</kbd> to close</span><span className="dm-command-brand"><Command aria-hidden="true" /> Zeeno</span></div></section></div>}
       <div className={`dm-toast ${toast ? 'is-visible' : ''}`} role="status" aria-live="polite"><Check aria-hidden="true" /><span>{toast}</span></div>
     </div>
   )

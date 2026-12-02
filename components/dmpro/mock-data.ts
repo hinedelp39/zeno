@@ -15,6 +15,7 @@ import {
   Search,
   Settings2,
   Sparkles,
+  UserRound,
   UsersRound,
   Workflow,
 } from 'lucide-react'
@@ -38,7 +39,7 @@ export const navigation = [
     section: 'Workspace',
     items: [
       { id: 'overview', label: 'Overview', icon: Gauge },
-      { id: 'accounts', label: 'X accounts', icon: Building2, count: '3' },
+      { id: 'accounts', label: 'Profile', icon: UserRound },
       { id: 'discover', label: 'Discover leads', icon: Search },
       { id: 'leads', label: 'Lead manager', icon: UsersRound },
       { id: 'campaigns', label: 'Campaigns', icon: Layers3 },
@@ -63,10 +64,12 @@ export const navigation = [
   },
 ] as const
 
-export const accounts = [
-  { id: 'acct-1', name: 'Olivia Chen', handle: '@oliviabuilds', initials: 'OC', color: 'lilac', niche: 'Founder · SaaS', status: 'Connected', sent: '1,284', replies: '186', rate: '14.5%', health: 92 },
-  { id: 'acct-2', name: 'Marcus Reed', handle: '@marcusgrows', initials: 'MR', color: 'peach', niche: 'Growth · B2B', status: 'Connected', sent: '986', replies: '142', rate: '14.4%', health: 86 },
-  { id: 'acct-3', name: 'Studio North', handle: '@studionorthco', initials: 'SN', color: 'mint', niche: 'Design · Agency', status: 'Connected', sent: '642', replies: '78', rate: '12.1%', health: 78 },
+export const account = { id: 'acct-1', name: 'Olivia Chen', handle: '@oliviabuilds', initials: 'OC', color: 'lilac', niche: 'Founder · SaaS', status: 'Connected', sent: '1,284', replies: '186', rate: '14.5%', health: 92 }
+
+export const accountHealthChecks = [
+  { label: 'Daily sending limit', detail: '42 of 60 messages sent today', value: 70 },
+  { label: 'Delivery rate', detail: 'Messages reaching recipients', value: 96 },
+  { label: 'Pacing', detail: 'Messages spread across the day', value: 90 },
 ]
 
 export const leads = [
@@ -82,8 +85,8 @@ export const leads = [
 
 export const campaigns = [
   { id: 'camp-1', name: 'SaaS founders — Q4', audience: 'SaaS founders', account: '@oliviabuilds', status: 'Active', sent: 842, replies: 128, rate: '15.2%', updated: 'Updated 18 min ago', color: 'violet' },
-  { id: 'camp-2', name: 'Design partners outreach', audience: 'Product designers', account: '@studionorthco', status: 'Active', sent: 516, replies: 74, rate: '14.3%', updated: 'Updated 2 hrs ago', color: 'blue' },
-  { id: 'camp-3', name: 'Indie makers November', audience: 'Indie founders', account: '@marcusgrows', status: 'Paused', sent: 294, replies: 31, rate: '10.5%', updated: 'Paused Nov 24', color: 'orange' },
+  { id: 'camp-2', name: 'Design partners outreach', audience: 'Product designers', account: '@oliviabuilds', status: 'Active', sent: 516, replies: 74, rate: '14.3%', updated: 'Updated 2 hrs ago', color: 'blue' },
+  { id: 'camp-3', name: 'Indie makers November', audience: 'Indie founders', account: '@oliviabuilds', status: 'Paused', sent: 294, replies: 31, rate: '10.5%', updated: 'Paused Nov 24', color: 'orange' },
   { id: 'camp-4', name: 'Product Hunt launch list', audience: 'Recent launchers', account: '@oliviabuilds', status: 'Completed', sent: 1200, replies: 192, rate: '16.0%', updated: 'Completed Nov 19', color: 'green' },
 ]
 
@@ -144,11 +147,11 @@ export const templates = [
 ]
 
 export const integrations = [
-  { id: 'x', name: 'X / Twitter', description: 'Connect accounts and send thoughtful, personalized DMs.', initials: '𝕏', color: 'dark', connected: true, label: '3 accounts connected', usage: 68 },
+  { id: 'x', name: 'X / Twitter', description: 'Connect your X account and send thoughtful, personalized DMs.', initials: '𝕏', color: 'dark', connected: true, label: 'Connected as @oliviabuilds', usage: 68 },
   { id: 'hubspot', name: 'HubSpot', description: 'Keep contacts and outreach activity in sync with your CRM.', initials: 'H', color: 'orange', connected: false, label: 'Not connected', usage: 0 },
   { id: 'slack', name: 'Slack', description: 'Get campaign and reply notifications in your workspace.', initials: '✣', color: 'purple', connected: true, label: 'Connected to #growth', usage: 40 },
   { id: 'sheets', name: 'Google Sheets', description: 'Import prospect lists and export campaign reports.', initials: '▦', color: 'green', connected: false, label: 'Not connected', usage: 0 },
-  { id: 'zapier', name: 'Zapier', description: 'Connect DMpro to the tools your team already uses.', initials: 'ϟ', color: 'amber', connected: false, label: 'Not connected', usage: 0 },
+  { id: 'zapier', name: 'Zapier', description: 'Connect Zeeno to the tools your team already uses.', initials: 'ϟ', color: 'amber', connected: false, label: 'Not connected', usage: 0 },
   { id: 'calendly', name: 'Calendly', description: 'Share your availability when a lead is ready to talk.', initials: 'C', color: 'blue', connected: true, label: 'Connected', usage: 24 },
 ]
 

@@ -4,12 +4,9 @@ import { useMemo, useState } from 'react'
 import {
   ArrowDownUp,
   ArrowRight,
-  AtSign,
   Check,
   ChevronDown,
-  CircleHelp,
   Clock3,
-  ExternalLink,
   Filter,
   MessageCircle,
   MoreHorizontal,
@@ -20,65 +17,11 @@ import {
   Sparkles,
   UserPlus,
   Users,
-  X,
 } from 'lucide-react'
-import { accounts as initialAccounts, followUpSteps, leads as initialLeads, type PageId } from './mock-data'
+import { followUpSteps, leads as initialLeads, type PageId } from './mock-data'
 import { Avatar, Badge, Button, EmptyState, PageHeading, Panel, ProgressBar, TableSearch } from './ui'
 
 type LeadStatus = 'New' | 'Contacted' | 'Interested' | 'Not Interested'
-
-export function AccountsPage({ onToast }: { onToast: (message: string) => void }) {
-  const [rows, setRows] = useState([...initialAccounts])
-  const [showConnect, setShowConnect] = useState(false)
-  const [handle, setHandle] = useState('')
-
-  const connectAccount = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const cleanHandle = handle.trim().replace(/^@/, '')
-    if (!cleanHandle) return
-    const initials = cleanHandle.slice(0, 2).toUpperCase()
-    setRows((current) => [...current, {
-      id: `acct-${Date.now()}`,
-      name: cleanHandle.split(/[._]/).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' '),
-      handle: `@${cleanHandle}`,
-      initials,
-      color: 'sky',
-      niche: 'New account · X',
-      status: 'Connected',
-      sent: '0',
-      replies: '0',
-      rate: '—',
-      health: 100,
-    }])
-    setShowConnect(false)
-    setHandle('')
-    onToast('Account added to your demo workspace')
-  }
-
-  return (
-    <div className="dm-page-stack">
-      <PageHeading eyebrow="WORKSPACE / ACCOUNTS" title="Your X accounts" description="Connect and manage the accounts you use for thoughtful outreach." actions={<Button icon={Plus} onClick={() => setShowConnect(true)}>Connect account</Button>} />
-      <div className="dm-account-summary-row">
-        <Panel className="dm-account-summary-card"><div className="dm-account-summary"><span className="dm-summary-icon dm-summary-icon--mint"><ShieldCheck aria-hidden="true" /></span><div><strong>{rows.length} accounts connected</strong><span>All accounts are healthy and ready</span></div><Badge tone="Connected">All systems normal</Badge></div></Panel>
-        <Panel className="dm-account-summary-card"><div className="dm-account-summary"><span className="dm-summary-icon dm-summary-icon--violet"><MessageCircle aria-hidden="true" /></span><div><strong>2,912 messages this month</strong><span>Across all connected accounts</span></div><button className="dm-inline-link" onClick={() => onToast('Account activity opened')}>View activity <ArrowRight aria-hidden="true" /></button></div></Panel>
-      </div>
-      <Panel title="Connected accounts" description="Keep your accounts healthy with gentle, human-first sending limits." action={<Button variant="outline" icon={CircleHelp} onClick={() => onToast('Learn about account health and safe sending limits')}>Account health</Button>}>
-        <div className="dm-table-scroll"><table className="dm-table dm-account-table"><thead><tr><th>ACCOUNT</th><th>STATUS</th><th>MESSAGES SENT</th><th>REPLY RATE</th><th>ACCOUNT HEALTH</th><th aria-label="Actions" /></tr></thead>
-          <tbody>{rows.map((account) => <tr key={account.id}>
-            <td><div className="dm-table-person"><Avatar initials={account.initials} color={account.color} size="large" /><span><strong>{account.name}</strong><span>{account.handle} <i>·</i> {account.niche}</span></span></div></td>
-            <td><span className="dm-status-online"><i />{account.status}</span></td>
-            <td><strong className="dm-table-number">{account.sent}</strong><span className="dm-subcell">{account.replies} replies</span></td>
-            <td><strong className="dm-table-number">{account.rate}</strong><span className="dm-subcell">reply rate</span></td>
-            <td><div className="dm-health-cell"><ProgressBar value={account.health} /><span>{account.health}%</span></div><span className="dm-subcell">Excellent</span></td>
-            <td><button className="dm-icon-action" aria-label={`More options for ${account.handle}`} onClick={() => onToast(`Account options for ${account.handle}`)}><MoreHorizontal aria-hidden="true" /></button></td>
-          </tr>)}</tbody>
-        </table></div>
-      </Panel>
-      <Panel className="dm-safety-banner"><div className="dm-safety-inner"><div className="dm-safety-mark"><ShieldCheck aria-hidden="true" /></div><div><strong>Built for thoughtful, sustainable outreach</strong><p>DMpro spaces messages throughout the day and respects conservative daily limits. You stay in control of every account.</p></div><Button variant="outline" onClick={() => onToast('Sending guidelines opened')}>Read our guidelines <ExternalLink aria-hidden="true" data-icon="inline-end" /></Button></div></Panel>
-      {showConnect && <div className="dm-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowConnect(false) }}><section className="dm-modal" role="dialog" aria-modal="true" aria-labelledby="connect-account-title"><button className="dm-modal-close" aria-label="Close" onClick={() => setShowConnect(false)}><X aria-hidden="true" /></button><div className="dm-modal-icon dm-modal-icon--dark"><AtSign aria-hidden="true" /></div><p className="dm-eyebrow">X ACCOUNT</p><h2 id="connect-account-title">Connect an account</h2><p>Link an X account to build campaigns and manage conversations together.</p><form onSubmit={connectAccount}><label className="dm-field"><span>X username</span><span className="dm-input-prefix"><span>@</span><input value={handle} onChange={(event) => setHandle(event.target.value)} placeholder="yourusername" autoFocus /></span></label><div className="dm-modal-note"><ShieldCheck aria-hidden="true" /> Demo mode: this adds a sample connection to your workspace.</div><div className="dm-modal-actions"><Button variant="outline" onClick={() => setShowConnect(false)}>Cancel</Button><Button type="submit" icon={ArrowRight}>Continue</Button></div></form></section></div>}
-    </div>
-  )
-}
 
 export function DiscoveryPage({ onToast, onNavigate }: { onToast: (message: string) => void; onNavigate: (page: PageId) => void }) {
   const [mode, setMode] = useState('Keywords')
@@ -134,7 +77,7 @@ export function DiscoveryPage({ onToast, onNavigate }: { onToast: (message: stri
                 {results.map((lead) => <tr key={lead.id}><td><input aria-label={`Select ${lead.name}`} type="checkbox" checked={selected.includes(lead.id)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, lead.id] : current.filter((id) => id !== lead.id))} /></td><td><div className="dm-table-person"><Avatar initials={lead.initials} color={lead.color} /><span><strong>{lead.name}</strong><span>{lead.handle}</span></span></div></td><td><strong className="dm-table-about">{lead.role}</strong><span className="dm-subcell">{lead.company}</span></td><td>{lead.followers}</td><td><Badge tone="neutral">{lead.source}</Badge></td><td><Button variant="ghost" icon={Plus} className="dm-small-action" onClick={() => { onToast(`${lead.name} added to your lead manager`); setSelected((current) => current.filter((id) => id !== lead.id)) }}>Add lead</Button></td></tr>)}
               </tbody></table></div>
               <div className="dm-table-footer"><span>Showing {results.length} of 248 potential matches</span><button className="dm-inline-link" onClick={() => onToast('More matches loaded')}>Load more <ArrowRight aria-hidden="true" /></button></div>
-            </> : <EmptyState title="Ready when you are" description="Describe who you’d like to meet and DMpro will find relevant profiles." action={<Button icon={Search} onClick={runSearch}>Search leads</Button>} />}
+            </> : <EmptyState title="Ready when you are" description="Describe who you’d like to meet and Zeeno will find relevant profiles." action={<Button icon={Search} onClick={runSearch}>Search leads</Button>} />}
           </Panel>
         </div>
         <aside className="dm-discovery-aside">

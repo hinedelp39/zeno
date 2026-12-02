@@ -20,13 +20,13 @@ import {
   Sparkles,
   X,
 } from 'lucide-react'
-import { accounts, campaigns as initialCampaigns, type PageId } from './mock-data'
+import { account, campaigns as initialCampaigns, type PageId } from './mock-data'
 import { Avatar, Badge, Button, EmptyState, PageHeading, Panel, ProgressBar } from './ui'
 
 type CampaignStatus = 'Active' | 'Paused' | 'Completed'
 type Campaign = (typeof initialCampaigns)[number]
 
-const steps = ['Campaign details', 'Choose accounts', 'Message setup', 'Follow-up plan', 'Review & launch']
+const steps = ['Campaign details', 'Sending account', 'Message setup', 'Follow-up plan', 'Review & launch']
 const statuses = ['All campaigns', 'Active', 'Paused', 'Completed']
 
 export function CampaignsPage({ onToast, onNavigate }: { onToast: (message: string) => void; onNavigate: (page: PageId) => void }) {
@@ -37,7 +37,6 @@ export function CampaignsPage({ onToast, onNavigate }: { onToast: (message: stri
   const [editingId, setEditingId] = useState<string | null>(null)
   const [campaignName, setCampaignName] = useState('Founder conversations — December')
   const [audience, setAudience] = useState('SaaS founders')
-  const [selectedAccounts, setSelectedAccounts] = useState<string[]>([accounts[0].id])
   const [message, setMessage] = useState('Hey {{first_name}}, I’ve been following {{company}}’s work and had a quick question about how you’re approaching growth this year. Open to connecting?')
   const [followupsEnabled, setFollowupsEnabled] = useState(true)
   const [menuId, setMenuId] = useState<string | null>(null)
@@ -49,12 +48,10 @@ export function CampaignsPage({ onToast, onNavigate }: { onToast: (message: stri
       setEditingId(campaign.id)
       setCampaignName(campaign.name)
       setAudience(campaign.audience)
-      setSelectedAccounts([accounts.find((account) => account.handle === campaign.account)?.id ?? accounts[0].id])
     } else {
       setEditingId(null)
       setCampaignName('Founder conversations — December')
       setAudience('SaaS founders')
-      setSelectedAccounts([accounts[0].id])
     }
     setWizardOpen(true)
   }
@@ -62,7 +59,7 @@ export function CampaignsPage({ onToast, onNavigate }: { onToast: (message: stri
   const closeWizard = () => setWizardOpen(false)
 
   const saveCampaign = () => {
-    const accountHandle = accounts.find((account) => selectedAccounts.includes(account.id))?.handle ?? accounts[0].handle
+    const accountHandle = account.handle
     if (editingId) {
       setRows((current) => current.map((item) => item.id === editingId ? { ...item, name: campaignName, audience, account: accountHandle } : item))
       onToast('Campaign changes saved')
@@ -98,7 +95,7 @@ export function CampaignsPage({ onToast, onNavigate }: { onToast: (message: stri
   return (
     <div className="dm-page-stack">
       <PageHeading eyebrow="WORKSPACE / OUTREACH" title="Campaigns" description="Plan a considered sequence, reach the right people, and learn from every reply." actions={<Button icon={Plus} onClick={() => startWizard()}>New campaign</Button>} />
-      <div className="dm-campaign-stats"><div><span>Active campaigns</span><strong>{rows.filter((row) => row.status === 'Active').length}</strong><small>Across 3 X accounts</small></div><div><span>Messages sent this month</span><strong>2,846</strong><small className="dm-positive">+18.6% from last month</small></div><div><span>Average reply rate</span><strong>14.8%</strong><small className="dm-positive">+2.4% from last month</small></div><div><span>Interested conversations</span><strong>186</strong><small>Across all campaigns</small></div></div>
+      <div className="dm-campaign-stats"><div><span>Active campaigns</span><strong>{rows.filter((row) => row.status === 'Active').length}</strong><small>Sending from {account.handle}</small></div><div><span>Messages sent this month</span><strong>2,846</strong><small className="dm-positive">+18.6% from last month</small></div><div><span>Average reply rate</span><strong>14.8%</strong><small className="dm-positive">+2.4% from last month</small></div><div><span>Interested conversations</span><strong>186</strong><small>Across all campaigns</small></div></div>
       <Panel className="dm-campaign-table-panel">
         <div className="dm-campaign-tabs" role="tablist" aria-label="Campaign status">{statuses.map((status) => <button role="tab" aria-selected={filter === status} className={filter === status ? 'is-active' : ''} key={status} onClick={() => setFilter(status)}>{status}<span>{status === 'All campaigns' ? rows.length : rows.filter((row) => row.status === status).length}</span></button>)}</div>
         {filtered.length ? <div className="dm-table-scroll"><table className="dm-table"><thead><tr><th>CAMPAIGN</th><th>STATUS</th><th>ACCOUNT</th><th>MESSAGES</th><th>REPLY RATE</th><th>LAST UPDATED</th><th aria-label="Actions" /></tr></thead><tbody>
@@ -112,10 +109,10 @@ export function CampaignsPage({ onToast, onNavigate }: { onToast: (message: stri
         <nav className="dm-wizard-progress" aria-label="Campaign setup progress">{steps.map((label, index) => <button className={`dm-wizard-step ${step === index + 1 ? 'is-current' : ''} ${step > index + 1 ? 'is-done' : ''}`} key={label} onClick={() => { if (index + 1 < step) setStep(index + 1) }} aria-current={step === index + 1 ? 'step' : undefined}><span>{step > index + 1 ? <Check aria-hidden="true" /> : index + 1}</span><small>{label}</small></button>)}</nav>
         <div className="dm-wizard-body">
           {step === 1 && <div className="dm-wizard-content"><p className="dm-eyebrow">STEP 01 · CAMPAIGN DETAILS</p><h3>Start with a clear goal</h3><p>Give your campaign a name and define who you want to meet.</p><label className="dm-field"><span>Campaign name</span><input value={campaignName} onChange={(event) => setCampaignName(event.target.value)} placeholder="e.g. SaaS founders — December" /></label><label className="dm-field"><span>Who would you like to reach?</span><input value={audience} onChange={(event) => setAudience(event.target.value)} placeholder="e.g. Product-minded founders" /></label><div className="dm-wizard-tip"><Sparkles aria-hidden="true" />A specific audience makes it easier to write a message that feels relevant.</div></div>}
-          {step === 2 && <div className="dm-wizard-content"><p className="dm-eyebrow">STEP 02 · ACCOUNT SELECTION</p><h3>Choose your sending account</h3><p>You can use one or more accounts that are connected to your workspace.</p><div className="dm-account-choice-list">{accounts.map((account) => <label className={`dm-account-choice ${selectedAccounts.includes(account.id) ? 'is-selected' : ''}`} key={account.id}><input type="checkbox" checked={selectedAccounts.includes(account.id)} onChange={(event) => setSelectedAccounts((current) => event.target.checked ? [...current, account.id] : current.filter((id) => id !== account.id))} /><Avatar initials={account.initials} color={account.color} /><span><strong>{account.handle}</strong><small>{account.name} · {account.niche}</small></span><Badge tone="Connected">Connected</Badge></label>)}</div><div className="dm-wizard-tip"><CircleHelp aria-hidden="true" />Start with one account to keep your outreach easy to measure.</div></div>}
+          {step === 2 && <div className="dm-wizard-content"><p className="dm-eyebrow">STEP 02 · SENDING ACCOUNT</p><h3>Send from your X account</h3><p>Every campaign sends from the X account connected to your workspace.</p><div className="dm-account-choice is-selected"><Avatar initials={account.initials} color={account.color} /><span><strong>{account.handle}</strong><small>{account.name} · {account.niche}</small></span><Badge tone="Connected">Connected</Badge></div><div className="dm-wizard-tip"><CircleHelp aria-hidden="true" />One account keeps your outreach consistent and easy to measure.</div></div>}
           {step === 3 && <div className="dm-wizard-content"><p className="dm-eyebrow">STEP 03 · MESSAGE CONFIGURATION</p><h3>Write a message worth replying to</h3><p>Keep your opener concise, specific, and easy to answer. You can personalize every message.</p><label className="dm-field"><span>Opening message</span><textarea rows={5} value={message} onChange={(event) => setMessage(event.target.value)} /><small className="dm-character-count">{message.length} characters · personalization variables supported</small></label><div className="dm-variable-row"><button onClick={() => setMessage((current) => `${current} {{first_name}}`)}>{'{{first_name}}'}</button><button onClick={() => setMessage((current) => `${current} {{company}}`)}>{'{{company}}'}</button><button onClick={() => onToast('AI message studio opened')}> <Sparkles aria-hidden="true" /> Generate with AI</button></div></div>}
           {step === 4 && <div className="dm-wizard-content"><p className="dm-eyebrow">STEP 04 · FOLLOW-UP CONFIGURATION</p><h3>Give the conversation space</h3><p>Set a gentle follow-up cadence for people who may have missed your first message.</p><label className="dm-followup-toggle"><span className="dm-followup-toggle-icon"><Clock3 aria-hidden="true" /></span><span><strong>Enable thoughtful follow-ups</strong><small>Stop automatically if someone replies or opts out.</small></span><button type="button" className={`dm-toggle ${followupsEnabled ? 'is-on' : ''}`} role="switch" aria-checked={followupsEnabled} aria-label="Enable thoughtful follow-ups" onClick={() => setFollowupsEnabled(!followupsEnabled)}><span /></button></label><div className="dm-wizard-schedule"><span>Follow-up 1</span><strong>After 3 days</strong><span>Share something useful</span></div><div className="dm-wizard-schedule"><span>Follow-up 2</span><strong>After 7 days</strong><span>One final, low-pressure note</span></div><label className="dm-field"><span>Daily send limit</span><select defaultValue="20"><option value="10">10 messages / day</option><option value="20">20 messages / day</option><option value="30">30 messages / day</option></select></label></div>}
-          {step === 5 && <div className="dm-wizard-content"><p className="dm-eyebrow">STEP 05 · REVIEW & LAUNCH</p><h3>Everything looks good</h3><p>Here’s a quick summary before you start reaching out.</p><div className="dm-review-card"><div><span>Campaign</span><strong>{campaignName || 'Untitled campaign'}</strong></div><div><span>Audience</span><strong>{audience || 'Not specified'}</strong></div><div><span>Sending from</span><strong>{selectedAccounts.map((id) => accounts.find((account) => account.id === id)?.handle).filter(Boolean).join(', ') || 'Choose an account'}</strong></div><div><span>Message</span><p>{message}</p></div><div><span>Follow-ups</span><Badge tone={followupsEnabled ? 'Active' : 'neutral'}>{followupsEnabled ? '2 follow-ups enabled' : 'Disabled'}</Badge></div></div><div className="dm-wizard-tip"><ShieldCheck aria-hidden="true" />DMpro sends within your selected limits and pauses when a lead replies.</div></div>}
+          {step === 5 && <div className="dm-wizard-content"><p className="dm-eyebrow">STEP 05 · REVIEW & LAUNCH</p><h3>Everything looks good</h3><p>Here’s a quick summary before you start reaching out.</p><div className="dm-review-card"><div><span>Campaign</span><strong>{campaignName || 'Untitled campaign'}</strong></div><div><span>Audience</span><strong>{audience || 'Not specified'}</strong></div><div><span>Sending from</span><strong>{account.handle}</strong></div><div><span>Message</span><p>{message}</p></div><div><span>Follow-ups</span><Badge tone={followupsEnabled ? 'Active' : 'neutral'}>{followupsEnabled ? '2 follow-ups enabled' : 'Disabled'}</Badge></div></div><div className="dm-wizard-tip"><ShieldCheck aria-hidden="true" />Zeeno sends within your selected limits and pauses when a lead replies.</div></div>}
         </div>
         <footer className="dm-wizard-footer"><span>Step {step} of 5 <ProgressBar value={step / 5 * 100} /></span><div>{step > 1 && <Button variant="outline" icon={ArrowLeft} onClick={() => setStep((current) => current - 1)}>Back</Button>}<Button variant={step === 5 ? 'primary' : 'primary'} icon={step === 5 ? Send : ArrowRight} onClick={() => step < 5 ? setStep((current) => current + 1) : saveCampaign()}>{step === 5 ? (editingId ? 'Save changes' : 'Launch campaign') : 'Continue'}</Button></div></footer>
       </section></div>}

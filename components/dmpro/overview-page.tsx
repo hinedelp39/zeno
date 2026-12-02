@@ -77,7 +77,7 @@ export function OverviewPage({ onNavigate, onToast }: { onNavigate: (page: PageI
         <div className="dm-onboarding-copy">
           <div className="dm-onboarding-icon"><Sparkles aria-hidden="true" /></div>
           <div>
-            <div className="dm-onboarding-kicker">YOUR DMpro STARTER PATH</div>
+            <div className="dm-onboarding-kicker">YOUR ZEENO STARTER PATH</div>
             <h2>You&apos;re off to a great start</h2>
             <p>Complete a few quick steps and turn thoughtful outreach into your next growth channel.</p>
             <Button variant="secondary" icon={ArrowRight} onClick={() => goForItem('message')}>Continue setup</Button>

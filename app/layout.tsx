@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'DMpro — Thoughtful outreach, at scale',
+  title: 'Zeeno — Thoughtful outreach, at scale',
   description: 'Discover leads, create personalized X outreach, and manage every conversation from one thoughtful workspace.',
   generator: 'v0.app',
   icons: {
