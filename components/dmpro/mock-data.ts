@@ -168,3 +168,14 @@ export const globalShortcuts = [
   { label: 'Help center', key: '?', icon: CircleHelp },
   { label: 'Contacts', key: '', icon: ContactRound },
 ]
+
+export type LeadStatus = 'New' | 'Contacted' | 'Interested' | 'Not Interested'
+export type CampaignStatus = 'Active' | 'Paused' | 'Completed'
+
+export const leadStatuses: LeadStatus[] = ['New', 'Contacted', 'Interested', 'Not Interested']
+
+export type Lead = Omit<(typeof leads)[number], 'status'> & { status: LeadStatus; notes: string[] }
+export type Campaign = Omit<(typeof campaigns)[number], 'status'> & { status: CampaignStatus }
+
+export const initialLeadRows: Lead[] = leads.map((lead) => ({ ...lead, status: lead.status as LeadStatus, notes: [] }))
+export const initialCampaignRows: Campaign[] = campaigns.map((campaign) => ({ ...campaign, status: campaign.status as CampaignStatus }))

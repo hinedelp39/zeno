@@ -1,6 +1,7 @@
 'use client'
 
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 export function Button({
@@ -133,6 +134,56 @@ export function EmptyState({ title, description, action }: { title: string; desc
       <h3>{title}</h3>
       <p>{description}</p>
       {action}
+    </div>
+  )
+}
+
+export function Modal({
+  titleId,
+  eyebrow,
+  title,
+  description,
+  onClose,
+  footer,
+  footerStart,
+  children,
+}: {
+  titleId: string
+  eyebrow?: string
+  title: string
+  description?: string
+  onClose: () => void
+  footer?: ReactNode
+  footerStart?: ReactNode
+  children?: ReactNode
+}) {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+
+  return (
+    <div className="dm-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <section className="dm-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <header className="dm-dialog-header">
+          <div>
+            {eyebrow && <p className="dm-eyebrow">{eyebrow}</p>}
+            <h2 id={titleId}>{title}</h2>
+            {description && <p className="dm-dialog-description">{description}</p>}
+          </div>
+          <button className="dm-modal-close" aria-label="Close dialog" onClick={onClose}><X aria-hidden="true" /></button>
+        </header>
+        {children && <div className="dm-dialog-body">{children}</div>}
+        {(footer || footerStart) && (
+          <footer className="dm-dialog-footer">
+            {footerStart && <div className="dm-dialog-footer-start">{footerStart}</div>}
+            {footer && <div className="dm-dialog-footer-end">{footer}</div>}
+          </footer>
+        )}
+      </section>
     </div>
   )
 }

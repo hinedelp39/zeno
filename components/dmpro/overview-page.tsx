@@ -6,9 +6,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
-  CheckCircle2,
   ChevronDown,
-  Circle,
   Clock3,
   Command,
   MessageCircle,
@@ -28,29 +26,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { campaigns, leads, onboardingItems, outreachSeries } from './mock-data'
-import { Avatar, Badge, Button, MetricCard, Panel, ProgressBar } from './ui'
+import { campaigns, leads, outreachSeries } from './mock-data'
+import { Avatar, Badge, Button, MetricCard, Panel } from './ui'
 import type { PageId } from './mock-data'
 
 export function OverviewPage({ onNavigate, onToast }: { onNavigate: (page: PageId) => void; onToast: (message: string) => void }) {
   const [period, setPeriod] = useState('Last 30 days')
-  const [checked, setChecked] = useState<string[]>(['accounts', 'leads'])
-  const completed = checked.length
-
-  const goForItem = (id: string) => {
-    const destinations: Record<string, PageId> = {
-      accounts: 'accounts',
-      leads: 'discover',
-      message: 'writer',
-      campaign: 'campaigns',
-      review: 'analytics',
-    }
-    onNavigate(destinations[id] ?? 'overview')
-  }
-
-  const toggleItem = (id: string) => {
-    setChecked((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])
-  }
 
   return (
     <div className="dm-page-stack">
@@ -72,38 +53,6 @@ export function OverviewPage({ onNavigate, onToast }: { onNavigate: (page: PageI
         <MetricCard label="Interested leads" value="186" change="+24.8%" detail="44% of all replies" icon={Users} tone="green" />
         <MetricCard label="Active campaigns" value="3" change="2 running" detail="1 paused · 4 completed" icon={Sparkles} tone="amber" />
       </div>
-
-      <section className="dm-onboarding">
-        <div className="dm-onboarding-copy">
-          <div className="dm-onboarding-icon"><Sparkles aria-hidden="true" /></div>
-          <div>
-            <div className="dm-onboarding-kicker">YOUR ZEENO STARTER PATH</div>
-            <h2>You&apos;re off to a great start</h2>
-            <p>Complete a few quick steps and turn thoughtful outreach into your next growth channel.</p>
-            <Button variant="secondary" icon={ArrowRight} onClick={() => goForItem('message')}>Continue setup</Button>
-          </div>
-        </div>
-        <div className="dm-onboarding-progress">
-          <div className="dm-onboarding-progress-head"><strong>{completed} of 5 steps</strong><span>{Math.round(completed / 5 * 100)}%</span></div>
-          <ProgressBar value={completed / 5 * 100} />
-          <div className="dm-checklist">
-            {onboardingItems.map((item) => {
-              const done = checked.includes(item.id)
-              const Icon = item.icon
-              return (
-                <div className={`dm-checklist-item ${done ? 'is-done' : ''}`} key={item.id}>
-                  <button className="dm-check-toggle" aria-label={`${done ? 'Mark incomplete' : 'Mark complete'}: ${item.title}`} onClick={() => toggleItem(item.id)}>
-                    {done ? <CheckCircle2 aria-hidden="true" /> : <Circle aria-hidden="true" />}
-                  </button>
-                  <Icon className="dm-check-icon" aria-hidden="true" />
-                  <button className="dm-check-title" onClick={() => goForItem(item.id)}>{item.title}</button>
-                  {!done && <button className="dm-check-open" onClick={() => goForItem(item.id)}>Open <ArrowRight aria-hidden="true" /></button>}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </section>
 
       <div className="dm-overview-grid">
         <Panel
