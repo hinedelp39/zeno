@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   Bell,
   Check,
-  ChevronDown,
   Command,
   HelpCircle,
   LogOut,
@@ -13,7 +12,6 @@ import {
   Search,
   Send,
   Settings2,
-  Sparkles,
   X,
 } from 'lucide-react'
 import type { PageId } from './mock-data'
@@ -112,13 +110,13 @@ export function DmproApp() {
       {mobileNavOpen && <button className="dm-mobile-scrim" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />}
       <aside className={`dm-sidebar ${mobileNavOpen ? 'is-open' : ''}`}>
         <div className="dm-brand-row"><div className="dm-brand-mark"><Send aria-hidden="true" /></div><span className="dm-brand-name">Zeno</span><button className="dm-mobile-close" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)}><X aria-hidden="true" /></button></div>
-        <button className="dm-workspace-picker" onClick={() => notify('Workspace switcher opened')}><span className="dm-workspace-avatar">L</span><span><strong>Layer Studio</strong><small>Free workspace</small></span><ChevronDown aria-hidden="true" /></button>
+        
         <nav className="dm-sidebar-nav" aria-label="Main navigation">{navigation.map((group) => <div className="dm-nav-group" key={group.section}><span className="dm-nav-section-label">{group.section}</span>{group.items.map((item) => {
           const Icon = item.icon
           return <button key={item.id} className={`dm-nav-item ${activePage === item.id ? 'is-active' : ''}`} aria-current={activePage === item.id ? 'page' : undefined} onClick={() => navigate(item.id as PageId)}><Icon aria-hidden="true" /><span>{item.label}</span>{'count' in item && <small>{item.count}</small>}</button>
         })}</div>)}</nav>
         <div className="dm-sidebar-spacer" />
-        <div className="dm-sidebar-plan"><div className="dm-plan-top"><span className="dm-plan-icon"><Sparkles aria-hidden="true" /></span><span><strong>A little more room</strong><small>Unlock more outreach</small></span></div><div className="dm-plan-usage"><span>Monthly messages</span><strong>2,846 <small>/ 5,000</small></strong><div><i /></div></div><button onClick={() => notify('Plan options opened')}>Explore plans <span>→</span></button></div>
+        
         <button className="dm-sidebar-help" onClick={() => notify('Help center opened')}><HelpCircle aria-hidden="true" /><span>Help & support</span><span className="dm-help-shortcut">?</span></button>
         <div className="dm-sidebar-profile"><span className="dm-profile-avatar">OC</span><span className="dm-profile-info"><strong>Olivia Chen</strong><small>olivia@layerstudio.co</small></span><button aria-label="Profile and account options" onClick={() => notify('Profile options opened')}><Settings2 aria-hidden="true" /></button></div>
       </aside>
