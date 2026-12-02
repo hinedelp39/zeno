@@ -147,16 +147,16 @@ export const templates = [
 ]
 
 export const integrations = [
-  { id: 'x', name: 'X / Twitter', description: 'Connect your X account and send thoughtful, personalized DMs.', initials: '𝕏', color: 'dark', connected: true, label: 'Connected as @oliviabuilds', usage: 68 },
+  { id: 'x', name: 'X / Twitter', description: 'Connect your Twitter account and send thoughtful, personalized DMs.', initials: '𝕏', color: 'dark', connected: true, label: 'Connected as @oliviabuilds', usage: 68 },
   { id: 'hubspot', name: 'HubSpot', description: 'Keep contacts and outreach activity in sync with your CRM.', initials: 'H', color: 'orange', connected: false, label: 'Not connected', usage: 0 },
   { id: 'slack', name: 'Slack', description: 'Get campaign and reply notifications in your workspace.', initials: '✣', color: 'purple', connected: true, label: 'Connected to #growth', usage: 40 },
   { id: 'sheets', name: 'Google Sheets', description: 'Import prospect lists and export campaign reports.', initials: '▦', color: 'green', connected: false, label: 'Not connected', usage: 0 },
-  { id: 'zapier', name: 'Zapier', description: 'Connect Zeeno to the tools your team already uses.', initials: 'ϟ', color: 'amber', connected: false, label: 'Not connected', usage: 0 },
+  { id: 'zapier', name: 'Zapier', description: 'Connect Zeno to the tools your team already uses.', initials: 'ϟ', color: 'amber', connected: false, label: 'Not connected', usage: 0 },
   { id: 'calendly', name: 'Calendly', description: 'Share your availability when a lead is ready to talk.', initials: 'C', color: 'blue', connected: true, label: 'Connected', usage: 24 },
 ]
 
 export const onboardingItems = [
-  { id: 'accounts', title: 'Connect your X account', description: 'Link your first account to start outreach', done: true, icon: Building2 },
+  { id: 'accounts', title: 'Connect your Twitter account', description: 'Link your first account to start outreach', done: true, icon: Building2 },
   { id: 'leads', title: 'Find your first leads', description: 'Build a list of people worth talking to', done: true, icon: Search },
   { id: 'message', title: 'Personalize your first message', description: 'Let AI help you write a natural opener', done: false, icon: Bot },
   { id: 'campaign', title: 'Launch your first campaign', description: 'Reach out with a thoughtful sequence', done: false, icon: BriefcaseBusiness },
